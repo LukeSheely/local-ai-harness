@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 
 from fontTools.fontBuilder import FontBuilder
+from fontTools.misc.timeTools import timestampNow
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.polygon import orient
@@ -332,13 +333,15 @@ def main():
         g.recalcBounds(fb.font["glyf"])
     fb.setupHorizontalMetrics({n: (adv, getattr(glyphs[n], "xMin", 0)) for n, (adv, _) in metrics.items()})
     fb.setupHorizontalHeader(ascent=900, descent=-250)
-    fb.setupNameTable({"familyName": NAME, "styleName": "Regular", "version": "Version 1.0",
+    # Windows rejects fonts without a full name (name ID 4), the Regular flag or a code page.
+    fb.setupNameTable({"familyName": NAME, "styleName": "Regular", "fullName": f"{NAME} Regular", "version": "Version 1.0",
                        "uniqueFontIdentifier": f"{FILE}-Regular-1.0", "psName": f"{FILE}-Regular",
                        "copyright": "Original lettering inspired by the PS Vita logo style. Not affiliated with Sony."})
     fb.setupOS2(sTypoAscender=900, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=900, usWinDescent=250,
-                sCapHeight=H, sxHeight=H, achVendID="NONE")
+                sCapHeight=H, sxHeight=H, achVendID="NONE", fsType=0, fsSelection=0x40,
+                ulCodePageRange1=1, ulUnicodeRange1=1)
     fb.setupPost()
-    fb.setupHead(unitsPerEm=1000)
+    fb.setupHead(unitsPerEm=1000, created=timestampNow(), modified=timestampNow())
 
     ttf = OUT / f"{FILE}.ttf"
     fb.save(ttf)
