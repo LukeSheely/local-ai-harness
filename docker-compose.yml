@@ -3,11 +3,16 @@ services:
     build: .
     ports:
       - "127.0.0.1:8000:8000"   # only reachable from this computer
+      # To use it from your phone or other devices, replace the line above with
+      #   - "8000:8000"
+      # and set AUTH_PASSWORD below.
     environment:
       # Ollama on the host machine. LM Studio: http://host.docker.internal:1234/v1
       AI_BASE_URL: http://host.docker.internal:11434/v1
-      # Commands run inside the container, and each one still needs approval in the UI.
+      # Commands and MCP servers run inside the container, and each use still needs approval in the UI.
       ALLOW_COMMANDS: "1"
+      # AUTH_PASSWORD: "pick-a-long-password"   # required login; needed when reachable from other devices
+      # SEARXNG_URL: "http://searxng:8080"      # use your own SearXNG for web search instead of DuckDuckGo
     extra_hosts:
       - "host.docker.internal:host-gateway"   # makes host.docker.internal work on Linux too
     volumes:

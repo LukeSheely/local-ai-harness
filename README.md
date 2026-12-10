@@ -1,25 +1,42 @@
 # Local AI harness
 
-Simple chat UI for any local AI server with an OpenAI-compatible API
-(Ollama, LM Studio, llama.cpp, vLLM, ...). No dependencies beyond Python 3.8+, or run it in Docker.
+Chat UI for any local AI server with an OpenAI-compatible API (Ollama, LM Studio, llama.cpp, vLLM, ...).
+Runs with plain Python 3.8+ or in Docker.
 
-- Streaming replies with markdown, tables and code blocks
-- Saved chat history with a sidebar to switch between chats
-- Edit, retry and copy messages
-- System prompt, temperature, top P and max tokens
+**Chatting**
+- Streaming replies with markdown, tables, highlighted code and math (KaTeX)
 - Shows the model's thinking for reasoning models
+- Edit, retry and copy messages. Edits and retries keep the old versions: use ‹ › to switch between them
+- Compare mode: send each message to two models and see the replies side by side
 - Attach images (for vision models) and text files, by button, paste or drag and drop
-- PSP XMB-style look: animated waves and a background color that changes each month, like the PSP
+- Voice input and reading replies aloud (uses the browser's speech features)
+
+**Chats and settings**
+- Saved chats with search (titles and contents), rename, pin, delete, and export to Markdown or JSON; import JSON
+- System prompt, temperature, top P and max tokens, saved as named presets
+- Speed (tokens per second) for each reply and a context meter that warns when the chat is close to the model's limit
+
+**Knowledge and tools**
+- Docs: add PDFs, Word files or text files and chat with them. Uses embeddings when you set an embedding model
+  (for example `ollama pull nomic-embed-text`), otherwise keyword search
+- Tools: current time, web search (DuckDuckGo, or your own SearXNG), fetching web pages, and shell commands
+- MCP servers, configured like Claude Desktop. The model asks before using any MCP tool or running a command
+
+**Ollama**
+- Download, delete and unload models from the Models button
+
+**Look**
+- PSP XMB-style theme with animated waves and a background color that changes each month, like the PSP
 - "Portable Display", an original font in the style of the PS Vita logo (`fonts/`; rebuild with `python fonts/build_font.py`)
-- Tools: current time, fetching web pages, and running shell commands (each command needs your approval)
 
 ## Run with Python
 
 ```
+pip install -r requirements.txt   # optional: needed for PDFs, and avoids certificate errors on Windows
 python server.py
 ```
 
-Then open http://localhost:8000. Chats are saved in `data/`.
+Then open http://localhost:8000. Chats, documents and settings are saved in `data/`.
 
 ## Run with Docker
 
@@ -27,10 +44,21 @@ Then open http://localhost:8000. Chats are saved in `data/`.
 docker compose up -d
 ```
 
-Then open http://localhost:8000. Chats are kept in a Docker volume, so they survive restarts and rebuilds.
+Then open http://localhost:8000. Data is kept in a Docker volume, so it survives restarts and rebuilds.
+The image includes Node and uv, so MCP servers started with `npx` or `uvx` work.
 
 The container reaches the AI on your computer through `host.docker.internal`. On Linux, the AI server must
 listen on all interfaces rather than only localhost (for Ollama, set `OLLAMA_HOST=0.0.0.0`).
+
+## Using it from your phone or another device
+
+Set a password and let the server accept connections from your network:
+
+- **Docker:** in `docker-compose.yml`, change the port line to `"8000:8000"` and set `AUTH_PASSWORD`.
+- **Python:** `HOST=0.0.0.0 AUTH_PASSWORD=your-password python server.py`
+
+Then open `http://<your computer's IP>:8000` on the other device. Your firewall may ask to allow it.
+Voice input needs https, so the mic button is hidden when you connect by IP address.
 
 ## Settings
 
@@ -40,11 +68,14 @@ Set these as environment variables, or under `environment:` in `docker-compose.y
 |------------------|------------------------------------------------------------|--------------|
 | `AI_BASE_URL`    | `http://localhost:11434/v1` (Docker: `host.docker.internal`) | Where the AI server is |
 | `AI_API_KEY`     | none                                                       | Sent as a Bearer token |
-| `ALLOW_COMMANDS` | `0` (Docker: `1`)                                          | Lets the model run shell commands, with approval |
+| `OLLAMA_URL`     | `AI_BASE_URL` without `/v1`                                | Ollama API for the model manager |
+| `ALLOW_COMMANDS` | `0` (Docker: `1`)                                          | Lets the model run shell commands (with approval) and lets you edit MCP servers in the UI |
+| `AUTH_PASSWORD`  | none                                                       | Requires a login. Set this before exposing it to your network |
+| `SEARXNG_URL`    | none                                                       | Use a SearXNG server for web search instead of DuckDuckGo |
 | `PORT`           | `8000`                                                     | Port for the UI |
-| `DATA_DIR`       | `./data` (Docker: `/data`)                                 | Where chats and the command workspace live |
+| `DATA_DIR`       | `./data` (Docker: `/data`)                                 | Where chats, documents, presets and `mcp.json` live |
 | `HOST`           | `127.0.0.1` (Docker: `0.0.0.0`)                            | Interface the server listens on |
-| `ALLOWED_HOSTS`  | none                                                       | Extra host names allowed to open the UI, comma separated |
+| `ALLOWED_HOSTS`  | none                                                       | Extra host names allowed without a password, comma separated |
 
 AI server addresses:
 
@@ -56,14 +87,7 @@ AI server addresses:
 
 In Docker, replace `localhost` with `host.docker.internal`.
 
-```
-# Windows PowerShell
-$env:AI_BASE_URL="http://localhost:1234/v1"; python server.py
-# macOS/Linux
-AI_BASE_URL=http://localhost:1234/v1 python server.py
-```
-
-## Tools
+## Tools and MCP
 
 Tick "Let the model use tools" in Settings. The model needs tool-calling support (for example Qwen 3,
 Llama 3.1+ or Mistral in Ollama; llama.cpp needs the `--jinja` flag).
@@ -71,8 +95,20 @@ Llama 3.1+ or Mistral in Ollama; llama.cpp needs the `--jinja` flag).
 Commands run in `DATA_DIR/workspace`. They're off by default when running with Python because they'd run
 directly on your computer. In Docker they're on, since they run inside the container.
 
+Add MCP servers in Settings → MCP servers, using the same JSON format as Claude Desktop:
+
+```json
+{"mcpServers": {
+  "files": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "/data/workspace"]},
+  "remote": {"url": "https://example.com/mcp", "headers": {"Authorization": "Bearer ..."}}
+}}
+```
+
 ## Security
 
-The UI only accepts connections from this computer and has no login. To use it from another device,
-change `HOST` (or the Docker port mapping) and add that address to `ALLOWED_HOSTS`. Anyone who can reach
-it can then use your AI, read your chats and ask to run commands.
+Without `AUTH_PASSWORD` the UI only accepts connections from this computer and has no login. With a password,
+anyone who knows it can use your AI, read your chats and documents, and ask to run commands.
+
+## Third-party code
+
+`static/vendor/` contains [highlight.js](https://highlightjs.org) (BSD-3-Clause) and [KaTeX](https://katex.org) (MIT).

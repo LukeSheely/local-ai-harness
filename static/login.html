@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · Local AI</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body class="login">
+<canvas id="waves"></canvas>
+<form id="form" class="modal">
+  <h2>Local AI</h2>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" autofocus>
+  <button>Log in</button>
+  <div id="error" class="error"></div>
+</form>
+<script type="module">
+import { applyTheme } from "./waves.js";
+applyTheme(JSON.parse(localStorage.settings || "{}").theme);
+document.getElementById("form").onsubmit = async e => {
+  e.preventDefault();
+  const res = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Harness": "1" },
+    body: JSON.stringify({ password: document.getElementById("password").value }),
+  });
+  if (res.ok) location.href = "/";
+  else document.getElementById("error").textContent = (await res.json().catch(() => ({}))).error || "Couldn't log in.";
+};
+</script>
+</body>
+</html>

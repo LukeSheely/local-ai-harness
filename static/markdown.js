@@ -1,4 +1,5 @@
 // Small markdown renderer. All text is HTML-escaped before formatting, so model output can't inject HTML.
+// Uses highlight.js for code and KaTeX for math when they're loaded (globalThis.hljs / globalThis.katex).
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escapeHtml = s => s.replace(/[&<>"']/g, c => ESC[c]);
@@ -46,12 +47,12 @@ function renderList(block) {
   const start = ordered ? parseInt(block[0].match(ITEM)[2]) : 1;
   const body = items.map(([first, ...rest]) => {
     const nested = rest.filter(l => l.trim());
-    return `<li>${inline(first)}${nested.length ? renderMarkdown(nested.join("\n")) : ""}</li>`;
+    return `<li>${inline(first)}${nested.length ? renderBlocks(nested.join("\n")) : ""}</li>`;
   }).join("");
   return `<${tag}${start !== 1 ? ` start="${start}"` : ""}>${body}</${tag}>`;
 }
 
-export function renderMarkdown(src) {
+function renderBlocks(src) {
   const lines = src.replace(/\r/g, "").split("\n");
   const out = [];
   let i = 0, m;
@@ -61,8 +62,12 @@ export function renderMarkdown(src) {
       const close = new RegExp(`^\\s*${m[1]}\\s*$`), buf = [];
       for (i++; i < lines.length && !close.test(lines[i]); i++) buf.push(lines[i]);
       i++;
+      const code = buf.join("\n"), hljs = globalThis.hljs;
+      const body = hljs && m[2] && hljs.getLanguage(m[2])
+        ? hljs.highlight(code, { language: m[2], ignoreIllegals: true }).value
+        : escapeHtml(code);
       const lang = m[2] ? `<span class="lang">${escapeHtml(m[2])}</span>` : "";
-      out.push(`<div class="code">${lang}<button class="copy-code">Copy</button><pre><code>${escapeHtml(buf.join("\n"))}</code></pre></div>`);
+      out.push(`<div class="code">${lang}<button class="copy-code">Copy</button><pre><code class="hljs">${body}</code></pre></div>`);
     } else if ((m = line.match(HEADING))) {
       out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`);
       i++;
@@ -72,7 +77,7 @@ export function renderMarkdown(src) {
     } else if (QUOTE.test(line)) {
       const buf = [];
       while (i < lines.length && QUOTE.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ""));
-      out.push(`<blockquote>${renderMarkdown(buf.join("\n"))}</blockquote>`);
+      out.push(`<blockquote>${renderBlocks(buf.join("\n"))}</blockquote>`);
     } else if (isTable(lines, i)) {
       const head = cells(lines[i]), align = cells(lines[i + 1]).map(c =>
         c.endsWith(":") ? (c.startsWith(":") ? "center" : "right") : "");
@@ -104,4 +109,45 @@ export function renderMarkdown(src) {
     }
   }
   return out.join("");
+}
+
+// Math: $$...$$ and \[...\] (display), $...$ and \(...\) (inline). Inline code is matched first so it's left alone.
+// A $ followed by a digit or space doesn't close inline math, so prices like "$5 and $10" stay as text.
+const MATH = /(`+)[^`]*?\1|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=[^\s\\])\$(?![\w$])/g;
+
+function protectMath(src, rendered) {
+  const out = [];
+  let text = [], fence = null;
+  const flush = () => {
+    if (!text.length) return;
+    out.push(text.join("\n").replace(MATH, (all, ticks, d1, d2, i1, i2) => {
+      if (ticks) return all;
+      const tex = d1 ?? d2 ?? i1 ?? i2;
+      rendered.push(globalThis.katex.renderToString(tex.trim(), { displayMode: d1 != null || d2 != null, throwOnError: false }));
+      return `\u0000${rendered.length - 1}\u0000`;
+    }));
+    text = [];
+  };
+  for (const line of src.split("\n")) {  // math inside fenced code blocks stays as code
+    const f = line.match(FENCE);
+    if (fence) {
+      out.push(line);
+      if (new RegExp(`^\\s*${fence}\\s*$`).test(line)) fence = null;
+    } else if (f) {
+      flush();
+      fence = f[1];
+      out.push(line);
+    } else {
+      text.push(line);
+    }
+  }
+  flush();
+  return out.join("\n");
+}
+
+export function renderMarkdown(src) {
+  const math = [];
+  if (globalThis.katex) src = protectMath(src, math);
+  const html = renderBlocks(src);
+  return math.length ? html.replace(/\u0000(\d+)\u0000/g, (_, i) => math[i]) : html;
 }

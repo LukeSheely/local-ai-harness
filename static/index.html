@@ -3,23 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Local AI</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="vendor/highlight/github-dark.min.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:,">
+<script src="vendor/highlight/highlight.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
 </head>
 <body>
 <canvas id="waves"></canvas>
 <aside id="sidebar">
   <button id="newChat">New chat</button>
+  <input id="chatSearch" type="search" placeholder="Search chats">
   <ul id="chatList"></ul>
+  <button id="importChat" title="Open a chat exported as JSON">Import chat</button>
+  <input id="importInput" type="file" accept=".json,application/json" multiple hidden>
 </aside>
 <main>
   <header>
     <button id="toggleSidebar" title="Show/hide chats">Chats</button>
     <input id="model" list="models" placeholder="model name">
     <datalist id="models"></datalist>
+    <button id="toggleCompare" title="Send each message to two models and compare their replies">Compare</button>
+    <input id="compareModel" list="models" placeholder="second model" hidden>
+    <select id="preset" title="Presets: saved model and settings"></select>
     <span class="spacer"></span>
     <span id="clock"></span>
+    <button id="modelsBtn" hidden title="Download and manage Ollama models">Models</button>
+    <button id="docsBtn" title="Documents to chat with">Docs</button>
     <button id="toggleSettings">Settings</button>
   </header>
   <section id="settings" hidden>
@@ -29,21 +42,35 @@
     <label>Temperature <input id="temperature" type="number" min="0" max="2" step="0.1" placeholder="default"></label>
     <label>Top P <input id="top_p" type="number" min="0" max="1" step="0.05" placeholder="default"></label>
     <label>Max tokens <input id="max_tokens" type="number" min="1" step="1" placeholder="default"></label>
+    <label>Context size <input id="context_size" type="number" min="1" step="1" placeholder="unknown"></label>
     <label>Background color <select id="theme"></select></label>
     <label class="wide check"><input id="tools" type="checkbox"> Let the model use tools <span id="toolNames"></span></label>
-    <p class="wide hint">Tools only work with models that support tool calling. Blank fields use the AI server's defaults.</p>
+    <label class="wide check"><input id="auto_speak" type="checkbox"> Read replies aloud automatically</label>
+    <p class="wide hint">Tools only work with models that support tool calling. Blank fields use the AI server's defaults.
+      Context size is only for the meter below the chat; change the real limit in your AI server.</p>
+    <div class="wide buttons">
+      <button id="savePreset">Save as preset</button>
+      <button id="deletePreset">Delete preset</button>
+      <button id="mcpBtn">MCP servers</button>
+      <button id="logout" hidden>Log out</button>
+    </div>
   </section>
   <div id="log"></div>
   <footer>
     <div id="notice" hidden></div>
+    <div id="meterWarn" hidden>This chat is close to the model's context limit, so the model will start forgetting the
+      beginning of it. Start a new chat, or raise the context size in your AI server.</div>
+    <div id="docChips"></div>
     <div id="attachments"></div>
     <div class="row">
       <button id="attach" title="Attach images or text files">Attach</button>
+      <button id="mic" title="Voice input. Your browser's speech service may send the audio online.">Mic</button>
       <input id="fileInput" type="file" multiple hidden>
       <textarea id="input" placeholder="Message (Enter to send, Shift+Enter for newline)"></textarea>
       <button id="send">Send</button>
       <button id="stop" disabled>Stop</button>
     </div>
+    <div id="meter" hidden><div class="bar"><div id="meterFill"></div></div><span id="meterText"></span></div>
   </footer>
 </main>
 <script type="module" src="app.js"></script>

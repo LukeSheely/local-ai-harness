@@ -126,3 +126,93 @@ button, select, .role, #clock, #chatList .title, #settings label, .body h1, .bod
   font-family: var(--display); letter-spacing: .06em; }
 button { font-size: 13px; }
 #settings input, #settings textarea, #toolNames { font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: normal; }
+
+/* ---------- sidebar extras ---------- */
+#chatSearch { width: 100%; }
+#chatList li.section { cursor: default; font-size: 11px; color: var(--muted); padding: 8px 4px 2px 12px; letter-spacing: .1em;
+                       text-transform: uppercase; background: none; font-family: var(--display); }
+#chatList li.empty { cursor: default; color: var(--muted); font-size: 13px; }
+#importChat { font-size: 12px; }
+
+/* ---------- header extras ---------- */
+header { flex-wrap: wrap; gap: 6px; }
+header button { padding: 5px 11px; letter-spacing: .02em; font-size: 12px; }
+#model { width: 190px; }
+#compareModel { width: 160px; }
+#preset { max-width: 130px; }
+button.on { background: rgba(255, 255, 255, .28); box-shadow: 0 0 12px rgba(255, 255, 255, .4); }
+#settings .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- messages extras ---------- */
+.msg-foot { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.msg-foot .actions { margin-top: 0; }
+.versions { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.versions button { padding: 0 8px; font-size: 13px; }
+.stats { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.stats:empty { display: none; }
+details.sources { font-size: 13px; color: var(--muted); margin: 4px 0; }
+details.sources summary { cursor: pointer; }
+.source-name { font-weight: 600; margin-top: 6px; }
+.source { max-height: 160px; overflow-y: auto; background: rgba(0, 0, 0, .25); padding: 6px 8px; border-radius: 6px; }
+.compare { max-width: 1200px; margin: 0 auto 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.compare > .msg { margin: 0; }
+.compare > .msg.chosen { border-color: rgba(255, 255, 255, .7); box-shadow: 0 0 14px rgba(255, 255, 255, .25); }
+.compare > .msg > button { margin-top: 8px; }
+.always { font-size: 12px; color: var(--muted); margin-left: 8px; }
+.code pre code.hljs { background: none; }
+.katex-display { overflow-x: auto; overflow-y: hidden; }
+
+/* ---------- footer extras ---------- */
+#meter { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+#meter[hidden] { display: none; }
+#meter .bar { width: 120px; height: 4px; background: rgba(255, 255, 255, .15); border-radius: 2px; overflow: hidden; }
+#meterFill { height: 100%; width: 0; background: rgba(255, 255, 255, .8); }
+#meter.warn { color: #fff3c4; }
+#meter.warn #meterFill { background: #ffd36b; }
+#meterWarn { font-size: 13px; color: #fff3c4; }
+#docChips:empty { display: none; }
+#mic.on { background: rgba(255, 80, 80, .5); box-shadow: 0 0 12px rgba(255, 120, 120, .6); }
+
+/* ---------- dialogs and menus ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 40px); display: flex; flex-direction: column;
+         background: linear-gradient(180deg, var(--bg-top, #3f8fdc), var(--bg-bottom, #123f7a)); border: 1px solid var(--line);
+         border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); overflow: hidden; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.modal-head h2, .modal h2 { margin: 0; font-size: 18px; font-family: var(--display); letter-spacing: .06em; font-weight: normal; }
+.modal-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.modal-body h3 { margin: 6px 0 0; font-size: 14px; font-family: var(--display); letter-spacing: .06em; font-weight: normal; }
+.modal-body .row input { flex: 1; }
+.modal-body .field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.modal-body > button { align-self: flex-start; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; width: 100%; }
+.model-list { display: flex; flex-direction: column; gap: 6px; }
+.model-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--dark); border-radius: 8px; }
+.model-item > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.progress { height: 6px; background: rgba(255, 255, 255, .15); border-radius: 3px; overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: #fff; transition: width .2s; }
+.progress[hidden] { display: none; }
+.menu { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; min-width: 170px;
+        background: rgba(20, 20, 30, .92); border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(8px); }
+.menu button { border: none; border-radius: 4px; background: none; text-align: left; padding: 6px 10px; }
+
+/* ---------- login page ---------- */
+body.login { align-items: center; justify-content: center; }
+body.login form { padding: 24px; gap: 12px; width: min(340px, calc(100vw - 24px)); }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  #sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: 80vw; max-width: 300px;
+             background: linear-gradient(180deg, var(--bg-top, #3f8fdc), var(--bg-bottom, #123f7a)); box-shadow: 4px 0 20px rgba(0, 0, 0, .4); }
+  header { gap: 4px; padding: 6px; }
+  header button, .row button { font-size: 11px; padding: 4px 9px; }
+  #model, #compareModel { width: auto; flex: 1; min-width: 100px; }
+  #preset { max-width: 110px; font-size: 12px; padding: 4px 6px; }
+  #clock { display: none; }
+  #settings { grid-template-columns: 1fr 1fr; margin: 6px 8px 0; }
+  #log { padding: 10px 6px; }
+  .msg { padding: 8px 10px; }
+  .actions { opacity: 1; }
+  .row { flex-wrap: wrap; }
+  #input { flex-basis: 100%; order: -1; }
+}
