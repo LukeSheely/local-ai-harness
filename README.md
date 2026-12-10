@@ -54,7 +54,9 @@ listen on all interfaces rather than only localhost (for Ollama, set `OLLAMA_HOS
 
 Set a password and let the server accept connections from your network:
 
-- **Docker:** in `docker-compose.yml`, change the port line to `"8000:8000"` and set `AUTH_PASSWORD`.
+- **Docker:** copy `.env.example` to `.env`, set `BIND_IP` to your computer's private IP (or `0.0.0.0` for every
+  network) and set `AUTH_PASSWORD`, then run `docker compose up -d`. `HOST_PORT` changes the port. `.env` is ignored
+  by git, so the password stays out of the repo.
 - **Python:** `HOST=0.0.0.0 AUTH_PASSWORD=your-password python server.py`
 
 Then open `http://<your computer's IP>:8000` on the other device. Your firewall may ask to allow it.
