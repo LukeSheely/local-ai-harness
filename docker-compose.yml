@@ -1,0 +1,18 @@
+services:
+  harness:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"   # only reachable from this computer
+    environment:
+      # Ollama on the host machine. LM Studio: http://host.docker.internal:1234/v1
+      AI_BASE_URL: http://host.docker.internal:11434/v1
+      # Commands run inside the container, and each one still needs approval in the UI.
+      ALLOW_COMMANDS: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # makes host.docker.internal work on Linux too
+    volumes:
+      - harness-data:/data
+    restart: unless-stopped
+
+volumes:
+  harness-data:
