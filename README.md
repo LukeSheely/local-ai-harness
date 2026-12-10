@@ -52,14 +52,17 @@ listen on all interfaces rather than only localhost (for Ollama, set `OLLAMA_HOS
 
 ## Using it from your phone or another device
 
-Set a password and let the server accept connections from your network:
+Turn on LAN mode and set a password. LAN mode accepts any device with a private network address
+(192.168.x.x, 10.x.x.x, 172.16–31.x.x, and Tailscale's 100.x addresses), whatever this computer's IP is,
+and refuses everything else:
 
-- **Docker:** copy `.env.example` to `.env`, set `BIND_IP` to your computer's private IP (or `0.0.0.0` for every
-  network) and set `AUTH_PASSWORD`, then run `docker compose up -d`. `HOST_PORT` changes the port. `.env` is ignored
-  by git, so the password stays out of the repo.
-- **Python:** `HOST=0.0.0.0 AUTH_PASSWORD=your-password python server.py`
+- **Docker:** copy `.env.example` to `.env`, set `BIND_IP=0.0.0.0`, `LAN=1` and `AUTH_PASSWORD`, then run
+  `docker compose up -d`. `HOST_PORT` changes the port. `.env` is ignored by git, so the password stays out of the repo.
+- **Python:** `LAN=1 AUTH_PASSWORD=your-password python server.py`. It prints the addresses to use from other devices.
 
-Then open `http://<your computer's IP>:8000` on the other device. Your firewall may ask to allow it.
+Then open `http://<this computer's IP>:8000` on the other device (find the IP with `ipconfig` on Windows or
+`ip addr` on Linux). Your firewall may ask to allow it. Without a password, LAN mode still works, but the command
+tool is turned off, since anyone on the network could otherwise use it.
 Voice input needs https, so the mic button is hidden when you connect by IP address.
 
 ## Settings
@@ -73,6 +76,7 @@ Set these as environment variables, or under `environment:` in `docker-compose.y
 | `OLLAMA_URL`     | `AI_BASE_URL` without `/v1`                                | Ollama API for the model manager |
 | `ALLOW_COMMANDS` | `0` (Docker: `1`)                                          | Lets the model run shell commands (with approval) and lets you edit MCP servers in the UI |
 | `AUTH_PASSWORD`  | none                                                       | Requires a login. Set this before exposing it to your network |
+| `LAN`            | `0`                                                        | Accept any device on the local network (listens on all addresses) |
 | `SEARXNG_URL`    | none                                                       | Use a SearXNG server for web search instead of DuckDuckGo |
 | `PORT`           | `8000`                                                     | Port for the UI |
 | `DATA_DIR`       | `./data` (Docker: `/data`)                                 | Where chats, documents, presets and `mcp.json` live |

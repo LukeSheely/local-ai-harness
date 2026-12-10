@@ -6,10 +6,12 @@ Stdlib only (pypdf is optional, for PDFs). Run:  python server.py
 """
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
 import secrets
+import socket
 import threading
 import time
 import traceback
@@ -32,7 +34,6 @@ BASE_URL = os.environ.get("AI_BASE_URL", "http://localhost:11434/v1").rstrip("/"
 AI_ROOT = re.sub(r"/v1$", "", BASE_URL)  # where server-specific APIs (Ollama, LM Studio, llama.cpp) live
 OLLAMA_URL = os.environ.get("OLLAMA_URL", AI_ROOT).rstrip("/")
 API_KEY = os.environ.get("AI_API_KEY", "")
-HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8000"))
 DATA_DIR = Path(os.environ.get("DATA_DIR", HERE / "data"))
 CHATS_DIR = DATA_DIR / "chats"
@@ -40,6 +41,15 @@ KV_DIR = DATA_DIR / "kv"
 WORKSPACE = DATA_DIR / "workspace"
 ALLOW_COMMANDS = os.environ.get("ALLOW_COMMANDS", "0").lower() in ("1", "true", "yes")
 AUTH_PASSWORD = os.environ.get("AUTH_PASSWORD", "")
+# LAN mode: listen on every network and accept any device with a private address (home/office network, Tailscale).
+LAN = os.environ.get("LAN", "0").lower() in ("1", "true", "yes")
+HOST = os.environ.get("HOST", "0.0.0.0" if LAN else "127.0.0.1")
+# Without a password, anyone on the network could call the command tool directly, so it's turned off.
+COMMANDS_OFF_FOR_LAN = LAN and not AUTH_PASSWORD and ALLOW_COMMANDS
+if COMMANDS_OFF_FOR_LAN:
+    ALLOW_COMMANDS = False
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+LAN_SUFFIXES = (".local", ".lan", ".home", ".internal", ".home.arpa")
 # Host names the UI may be reached by. Blocks DNS-rebinding attacks from web pages.
 # Not needed when a password is set, since requests then need the login cookie.
 ALLOWED_HOSTS = {"localhost", "127.0.0.1", "[::1]"} | {
@@ -104,6 +114,31 @@ def model_info(model):
     return {"context": None}
 
 
+def is_lan_ip(text):
+    try:
+        ip = ipaddress.ip_address(text.strip("[]").split("%")[0])
+    except ValueError:
+        return False
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    return ip.is_private or ip.is_loopback or ip.is_link_local or (ip.version == 4 and ip in TAILSCALE)
+
+
+def is_lan_host(host):
+    """Host names a browser only uses for devices on the local network. Public domains are refused,
+    which blocks DNS-rebinding attacks (a website whose domain points at a private IP)."""
+    if is_lan_ip(host):
+        return True
+    return "." not in host or host.endswith(LAN_SUFFIXES) or host == socket.gethostname().lower()
+
+
+def lan_addresses():
+    try:
+        infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+    except OSError:
+        return []
+    return sorted({i[4][0] for i in infos if is_lan_ip(i[4][0]) and not i[4][0].startswith("127.")})
+
+
 def chat_path(chat_id):
     return CHATS_DIR / f"{chat_id}.json" if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", chat_id) else None
 
@@ -135,6 +170,8 @@ class Handler(BaseHTTPRequestHandler):
         self.dispatch("DELETE")
 
     def dispatch(self, method):
+        if LAN and not is_lan_ip(self.client_address[0]):
+            return self.send_json(403, {"error": "Only devices on the local network can use this server."})
         url = urllib.parse.urlsplit(self.path)
         path, self.query = url.path, {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
         if not path.startswith("/api/"):
@@ -167,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
             return True
         host = self.headers.get("Host", "").lower()
         host = host[:host.index("]") + 1] if host.startswith("[") and "]" in host else host.split(":")[0]
-        return host in ALLOWED_HOSTS
+        return host in ALLOWED_HOSTS or (LAN and is_lan_host(host))
 
     def logged_in(self):
         cookies = dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
@@ -435,6 +472,11 @@ if __name__ == "__main__":
     print(f"AI server: {BASE_URL}")
     print(f"Data saved in: {DATA_DIR}")
     print(f"Commands: {'enabled (each needs approval)' if ALLOW_COMMANDS else 'disabled'}")
-    print(f"Login: {'password required' if AUTH_PASSWORD else 'off (local access only)'}")
+    print(f"Login: {'password required' if AUTH_PASSWORD else 'off'}")
+    if COMMANDS_OFF_FOR_LAN:
+        print("Commands turned off: LAN mode without AUTH_PASSWORD would let anyone on the network run them.")
     print(f"Open http://localhost:{PORT}")
+    if LAN and not Path("/.dockerenv").exists():  # inside Docker these would be the container's addresses
+        for ip in lan_addresses():
+            print(f"  or from another device: http://{ip}:{PORT}")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

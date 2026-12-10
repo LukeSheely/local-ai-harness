@@ -10,7 +10,9 @@ services:
       AI_BASE_URL: http://host.docker.internal:11434/v1
       # Commands and MCP servers run inside the container, and each use still needs approval in the UI.
       ALLOW_COMMANDS: "1"
-      # Required login. Set it in .env whenever BIND_IP isn't 127.0.0.1.
+      # LAN mode: accept any device on the local network. Set LAN=1 and BIND_IP=0.0.0.0 in .env.
+      LAN: ${LAN:-0}
+      # Login. Strongly recommended with LAN mode; without it, commands are turned off.
       AUTH_PASSWORD: ${AUTH_PASSWORD:-}
       # SEARXNG_URL: "http://searxng:8080"      # use your own SearXNG for web search instead of DuckDuckGo
     extra_hosts:
