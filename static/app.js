@@ -1,4 +1,5 @@
 import { renderMarkdown, escapeHtml } from "./markdown.js";
+import { THEMES, applyTheme } from "./waves.js";
 
 const $ = id => document.getElementById(id);
 const log = $("log"), input = $("input"), model = $("model");
@@ -23,6 +24,20 @@ for (const key of ["system", "temperature", "top_p", "max_tokens"]) {
 }
 $("tools").checked = !!settings.tools;
 $("tools").onchange = () => { settings.tools = $("tools").checked; saveSettings(); };
+$("theme").innerHTML = `<option value="">By month (like the PSP)</option>` +
+  Object.keys(THEMES).map(m => `<option value="${m}">${m[0].toUpperCase() + m.slice(1)}</option>`).join("");
+$("theme").value = settings.theme || "";
+$("theme").onchange = () => { settings.theme = $("theme").value; saveSettings(); applyTheme(settings.theme); };
+applyTheme(settings.theme);
+
+// PSP-style clock in the corner, e.g. "12/10 1:05 PM".
+const tick = () => {
+  const d = new Date();
+  $("clock").textContent = `${d.getMonth() + 1}/${d.getDate()} ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+};
+tick();
+setInterval(tick, 10_000);
+
 model.value = localStorage.model || "";
 model.onchange = () => localStorage.model = model.value;
 if (localStorage.noSidebar) document.body.classList.add("no-sidebar");

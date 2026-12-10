@@ -9,6 +9,7 @@ Simple chat UI for any local AI server with an OpenAI-compatible API
 - System prompt, temperature, top P and max tokens
 - Shows the model's thinking for reasoning models
 - Attach images (for vision models) and text files, by button, paste or drag and drop
+- PSP XMB-style look: animated waves and a background color that changes each month, like the PSP
 - Tools: current time, fetching web pages, and running shell commands (each command needs your approval)
 
 ## Run with Python
