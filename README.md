@@ -10,6 +10,7 @@ Simple chat UI for any local AI server with an OpenAI-compatible API
 - Shows the model's thinking for reasoning models
 - Attach images (for vision models) and text files, by button, paste or drag and drop
 - PSP XMB-style look: animated waves and a background color that changes each month, like the PSP
+- "Portable Display", an original font in the style of the PS Vita logo (`fonts/`; rebuild with `python fonts/build_font.py`)
 - Tools: current time, fetching web pages, and running shell commands (each command needs your approval)
 
 ## Run with Python

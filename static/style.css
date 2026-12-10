@@ -1,4 +1,5 @@
 /* PSP XMB-inspired theme: month-colored gradient, light ribbons, translucent glass panels, glowing white text. */
+@font-face { font-family: "Portable Display"; src: url("fonts/PortableDisplay.woff2") format("woff2"); font-display: swap; }
 * { box-sizing: border-box; }
 :root {
   --glass: rgba(255, 255, 255, .08);
@@ -8,7 +9,9 @@
   --text: #fff;
   --muted: rgba(255, 255, 255, .65);
   --glow: 0 0 8px rgba(255, 255, 255, .7);
+  --display: "Portable Display", "Segoe UI", system-ui, sans-serif;
 }
+
 body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text); display: flex; height: 100vh;
        background: linear-gradient(180deg, var(--bg-top, #3f8fdc), var(--bg-bottom, #123f7a)) fixed;
        text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
@@ -117,3 +120,9 @@ details.think summary { cursor: pointer; font-style: normal; font-size: 13px; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .25); border-radius: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* UI chrome uses the display font; message text and anything you type stay in the regular font for readability. */
+button, select, .role, #clock, #chatList .title, #settings label, .body h1, .body h2, .body h3, .tag {
+  font-family: var(--display); letter-spacing: .06em; }
+button { font-size: 13px; }
+#settings input, #settings textarea, #toolNames { font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: normal; }

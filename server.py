@@ -38,7 +38,7 @@ ALLOWED_HOSTS = {"localhost", "127.0.0.1", "[::1]"} | {
 MAX_BODY = 64 * 1024 * 1024
 MAX_TOOL_OUTPUT = 20_000
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                 ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
+                 ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 
 TOOLS = [
     {"type": "function", "function": {
